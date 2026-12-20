@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>음악 플레이어</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#fafafa">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="claude:search" content="모바일 음악 플레이어 앱. 앨범, 아티스트, 곡, 장르 탭으로 라이브러리를 보고, 앨범 태그를 분석해 힙합 믹스나 아티스트 믹스 같은 플레이리스트를 자동으로 만든다. 곡마다 파일 형식, 샘플레이트, 비트 심도 같은 메타데이터를 볼 수 있다. 밝고 깔끔한 목록형 디자인.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#fafafa;--fg:#222;--mute:#777;--line:#e4e4e4;--acc:#8a6d12;--sur:#fff;--sh:rgba(0,0,0,.35);box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161616;--fg:#eee;--mute:#999;--line:#2c2c2c;--acc:#d2aa3a;--sur:#202020}}
+:root[data-theme="dark"]{--bg:#161616;--fg:#eee;--mute:#999;--line:#2c2c2c;--acc:#d2aa3a;--sur:#202020}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:var(--fg);font-family:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+#app{max-width:520px;margin:0 auto;height:100%;position:relative;display:flex;flex-direction:column}
+header{display:flex;align-items:center;height:56px;padding:0 6px;gap:4px}
+header h1{font-size:19px;font-weight:400;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{width:44px;height:44px;display:grid;place-items:center;border-radius:50%}
+.ib svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ib .f{fill:currentColor;stroke:none}
+#sb{padding:0 12px 8px}
+#sb input{width:100%;height:40px;border:1px solid var(--line);background:var(--sur);color:var(--fg);border-radius:6px;padding:0 12px;font:inherit}
+nav{display:flex;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none;box-shadow:0 2px 3px rgba(0,0,0,.06)}
+nav button{flex:1 0 auto;padding:13px 16px;font-size:16px;color:var(--mute);border-bottom:3px solid transparent;white-space:nowrap}
+nav button.on{color:var(--fg);font-weight:600;border-color:var(--fg)}
+#body{flex:1;overflow-y:auto;padding-bottom:84px}
+.row{display:flex;align-items:center;border-bottom:1px solid var(--line);min-height:60px;width:100%;text-align:left}
+.row .m{flex:1;min-width:0;padding:0 12px}
+.row .t{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .s{font-size:14px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.row.cur .t{color:var(--acc);font-weight:600}
+.cv{width:60px;height:60px;flex:none;display:grid;place-items:center;color:rgba(255,255,255,.85);font-weight:700;font-size:22px;overflow:hidden}
+.cv.sm{width:44px;height:44px;font-size:16px}
+.cv.lg{width:100%;height:100%;font-size:72px}
+.n{width:36px;text-align:center;color:var(--mute);font-size:14px;flex:none}
+.dur{color:var(--mute);font-size:14px;padding-right:2px}
+.act{margin:14px 12px;display:flex;gap:8px}
+.btn{flex:1;height:44px;border:1px solid var(--fg);border-radius:6px;font-size:15px}
+.btn.p{background:var(--fg);color:var(--bg)}
+.btn:disabled{opacity:.5}
+.empty{padding:40px 24px;color:var(--mute);text-align:center;line-height:1.6;font-size:15px}
+.hd{display:flex;gap:14px;padding:16px 12px;align-items:center}
+.hd .cv{width:112px;height:112px;font-size:44px}
+.hd h2{font-size:20px;font-weight:500;line-height:1.3}
+.hd p{color:var(--mute);font-size:14px;margin-top:4px;line-height:1.5}
+.tag{display:inline-block;border:1px solid var(--line);border-radius:4px;padding:1px 7px;font-size:12px;color:var(--mute);margin:4px 4px 0 0}
+.prog{height:3px;background:var(--line)}
+.prog i{display:block;height:100%;background:var(--acc);width:0}
+#mini{position:absolute;left:0;right:0;bottom:0;background:var(--sur);border-top:1px solid var(--line);z-index:5}
+#mini .row{border:0;min-height:64px}
+#mini .cv{width:64px;height:64px;font-size:22px}
+.cb{width:48px;height:48px;border:2px solid currentColor;border-radius:50%;display:grid;place-items:center;margin-right:8px;flex:none}
+.cb svg{width:20px;height:20px;fill:currentColor}
+#full{position:absolute;inset:0;background:var(--bg);z-index:10;display:none;flex-direction:column;padding:0 20px 20px}
+#full.on{display:flex}
+#full .art{width:min(100%,46vh);aspect-ratio:1;margin:8px auto 18px}
+#full h2{font-size:22px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#full .ar{color:var(--mute);margin-top:4px}
+#full .bd{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;min-height:28px}
+input[type=range]{width:100%;accent-color:var(--acc);margin:18px 0 0}
+.tm{display:flex;justify-content:space-between;color:var(--mute);font-size:13px}
+.ctl{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
+.ctl .ib{width:52px;height:52px}
+.ctl .ib.pl{border:2px solid currentColor;width:68px;height:68px}
+.ctl .ib.pl svg{width:28px;height:28px}
+.ctl .ib.on{color:var(--acc)}
+#ov{position:absolute;inset:0;background:var(--sh);z-index:20;display:none;align-items:flex-end}
+#ov.on{display:flex}
+#sheet{background:var(--sur);width:100%;max-height:78%;overflow-y:auto;border-radius:12px 12px 0 0;padding:8px 0 18px}
+#sheet h3{font-weight:500;font-size:17px;padding:12px 16px 4px}
+#sheet .sub{padding:0 16px 8px;color:var(--mute);font-size:14px}
+.kv{display:flex;justify-content:space-between;gap:16px;padding:11px 16px;border-top:1px solid var(--line);font-size:15px}
+.kv span:first-child{color:var(--mute);flex:none}
+.kv span:last-child{text-align:right}
+.mi{display:block;width:100%;text-align:left;padding:14px 16px;font-size:16px;border-top:1px solid var(--line)}
+#prg{padding:16px 12px;font-size:15px}
+#prg .prog{margin-top:10px;height:4px}
+</style>
+</head>
+<body>
+<div id="app">
+ <header id="hd"></header>
+ <div id="sb" hidden><input id="q" type="search" placeholder="앨범, 아티스트, 곡 검색" autocomplete="off"></div>
+ <nav id="tabs"></nav>
+ <div id="body"></div>
+ <div id="mini"></div>
+ <div id="full"></div>
+ <div id="ov"><div id="sheet"></div></div>
+</div>
+<script>
+const A=[
+{t:'~',a:'PARKS',y:2019,g:'인디',tg:['로파이','잔잔한','밤'],f:'MP3',sr:44.1,b:16,k:320,c:['#b98a7b','#566a86'],tr:[['Home',192],['Drift',214],['Late Bus',201],['Window',183]]},
+{t:'A SHORT TRIP WITH BLACK MAGIC',a:'Bcorn',y:2021,g:'힙합',tg:['트랩','에너지'],f:'MP3',sr:44.1,b:16,k:320,c:['#4d7a2a','#c98a3a'],tr:[['Short Trip',176],['Black Magic',204],['Ride Out',189]]},
+{t:'ASTROWORLD',a:'Travis Scott',y:2018,g:'힙합',tg:['트랩','에너지','사이키델릭'],f:'FLAC',sr:44.1,b:16,k:0,c:['#d9a441','#2c5d8a'],tr:[['STARGAZING',270],['CAROUSEL',180],['SICKO MODE',312],['STOP TRYING TO BE GOD',339],['NO BYSTANDERS',218]]},
+{t:'Because Of You',a:'Lauv',y:2020,g:'팝',tg:['감성','잔잔한'],f:'AAC',sr:44.1,b:16,k:256,c:['#9fb4c7','#2a2f3a'],tr:[['Because Of You',198],['Drive',207],['Stay',214]]},
+{t:'Biking',a:'Frank Ocean',y:2017,g:'R&B',tg:['잔잔한','밤','싱글'],f:'FLAC',sr:48,b:24,k:0,c:['#3f5b2e','#c9bda6'],tr:[['Biking',238]]},
+{t:'Birds In The Trap Sing McKnight',a:'Travis Scott',y:2016,g:'힙합',tg:['트랩','어두운'],f:'FLAC',sr:44.1,b:16,k:0,c:['#6e2a2a','#1d1d24'],tr:[['the ends',214],['goosebumps',243],['sdp interlude',185],['pick up the phone',199]]},
+{t:'Blonde',a:'Frank Ocean',y:2016,g:'R&B',tg:['잔잔한','밤','감성'],f:'FLAC',sr:96,b:24,k:0,c:['#e8e8e4','#8a8a86'],tr:[['Nikes',314],['Ivy',249],['Pink + White',184],['Nights',307],['Self Control',249]]},
+{t:'Blonde',a:'Frank Ocean, Kendrick Lamar',y:2016,g:'R&B',tg:['잔잔한','밤','감성'],f:'FLAC',sr:44.1,b:16,k:0,c:['#222','#6b6b6b'],tr:[['Nikes',314],['Ivy',249],['Pink + White',184],['Nights',307]]},
+{t:'brent',a:'Chelsea Cutler, Jeremy Zucker',y:2019,g:'팝',tg:['인디','감성','잔잔한'],f:'AAC',sr:44.1,b:16,k:256,c:['#c5b9b2','#48566e'],tr:[['better off',191],['you were good to me',178],['brent',203]]},
+{t:'good kid, m.A.A.d city',a:'Kendrick Lamar',y:2012,g:'힙합',tg:['스토리텔링','웨스트코스트','밤'],f:'FLAC',sr:44.1,b:16,k:0,c:['#7a8f9a','#3d4a3a'],tr:[['Sherane',273],['Money Trees',386],['Poetic Justice',300],['Swimming Pools',313],['m.A.A.d city',350]]}
+];
+A.forEach((a,i)=>{a.id=i;a.tr=a.tr.map((x,j)=>({n:x[0],d:x[1],a:i,j,bpm:70+((i*17+j*13)%70)}))});
+const ALLT=A.flatMap(a=>a.tr);
+const S={tab:'album',route:[],mixes:null,q:[],qi:-1,play:false,pos:0,shuf:false,rep:0,search:false,term:''};
+const TABS=[['list','재생 목록'],['artist','아티스트'],['album','앨범'],['song','곡'],['genre','장르']];
+const $=s=>document.querySelector(s);
+const I={back:'<svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>',search:'<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',more:'<svg viewBox="0 0 24 24"><circle class="f" cx="12" cy="5" r="1.8"/><circle class="f" cx="12" cy="12" r="1.8"/><circle class="f" cx="12" cy="19" r="1.8"/></svg>',play:'<svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg>',pause:'<svg viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z"/></svg>',next:'<svg viewBox="0 0 24 24"><path d="M5 4l10 8-10 8zM17 4h2.5v16H17z"/></svg>',prev:'<svg viewBox="0 0 24 24"><path d="M19 4L9 12l10 8zM7 4H4.500v16H7z"/></svg>',shuf:'<svg viewBox="0 0 24 24"><path d="M3 7h4l10 10h4M3 17h4l3-3M14 10l3-3h4M18 4l3 3-3 3M18 14l3 3-3 3"/></svg>',rep:'<svg viewBox="0 0 24 24"><path d="M4 11V9a3 3 0 013-3h13M17 3l3 3-3 3M20 13v2a3 3 0 01-3 3H4M7 21l-3-3 3-3"/></svg>',down:'<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>',info:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.500v.01"/></svg>'};
+const mm=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const cover=(a,c='')=>`<div class="cv ${c}" style="background:linear-gradient(135deg,${a.c[0]},${a.c[1]})">${esc(a.t.replace(/[^A-Za-z0-9가-힣]/g,'').charAt(0)||'~')}</div>`;
+const kbps=a=>a.k||Math.round(a.sr*1000*a.b*2/1000);
+const quality=a=>a.f==='FLAC'?(a.sr>=48||a.b>=24?'Hi-Res 무손실':'무손실'):'손실 압축';
+const cur=()=>S.qi>=0?ALLT[S.q[S.qi]]:null;
+
+/* ---------- 자동 플레이리스트 분석 ---------- */
+function build(){
+ const m=[],add=(name,desc,f)=>{const al=A.filter(f);if(al.length)m.push({name,desc,al:al.map(a=>a.id),ids:al.flatMap(a=>a.tr.map(t=>ALLT.indexOf(t)))})};
+ const by=(k)=>[...new Set(A.map(k))];
+ by(a=>a.g).forEach(g=>{if(A.filter(a=>a.g===g).length>=2)add(g+' 믹스','장르 태그가 '+g+'인 앨범',a=>a.g===g)});
+ add('올드스쿨 믹스','2015년 이전 힙합 앨범',a=>a.g==='힙합'&&a.y<=2015);
+ const artists={};A.forEach(a=>a.a.split(', ').forEach(n=>(artists[n]=artists[n]||new Set()).add(a.id)));
+ Object.entries(artists).filter(([n,s])=>s.size>=2).forEach(([n,s])=>add(n+' 믹스','앨범 '+s.size+'장 기반',a=>s.has(a.id)));
+ add('밤에 듣는 믹스','밤, 잔잔한 태그가 붙은 앨범',a=>a.tg.includes('밤')||a.tg.includes('잔잔한'));
+ add('트랩 에너지 믹스','트랩, 에너지 태그가 붙은 앨범',a=>a.tg.includes('트랩')||a.tg.includes('에너지'));
+ add('고음질 믹스','무손실 48kHz 이상 또는 24비트',a=>a.f==='FLAC'&&(a.sr>=48||a.b>=24));
+ add('2010년대 후반 믹스','2016년부터 2019년까지 발매',a=>a.y>=2016&&a.y<=2019);
+ return m.map((x,i)=>({...x,id:i}));
+}
+function analyze(){
+ const b=$('#body');let i=0;
+ b.innerHTML='<div id="prg"><div id="pt"></div><div class="prog"><i id="pb"></i></div></div>';
+ const step=()=>{
+  if(i>=A.length){S.mixes=build();render();return}
+  const a=A[i];$('#pt').textContent=`분석 중 ${i+1}/${A.length}  ${a.t}`;
+  $('#pb').style.width=((i+1)/A.length*100)+'%';i++;setTimeout(step,260);
+ };step();
+}
+
+/* ---------- 렌더링 ---------- */
+function header(){
+ const r=S.route[S.route.length-1];
+ let t='내 라이브러리',left='';
+ if(r){t=r.title;left=`<button class="ib" data-a="back" aria-label="뒤로">${I.back}</button>`}
+ else left=`<span style="width:12px"></span>`;
+ $('#hd').innerHTML=left+`<h1>${esc(t)}</h1><button class="ib" data-a="search" aria-label="검색">${I.search}</button>`;
+ $('#sb').hidden=!S.search;
+ $('#tabs').style.display=r?'none':'flex';
+}
+function albumRow(a){return `<div class="row"><button class="row" style="border:0;flex:1;min-width:0" data-a="album" data-i="${a.id}">${cover(a)}<div class="m"><div class="t">${esc(a.t)}</div><div class="s">${esc(a.a)}</div></div></button><button class="ib" data-a="amenu" data-i="${a.id}" aria-label="더보기">${I.more}</button></div>`}
+function trackRow(t,list,num){
+ const a=A[t.a],c=cur()===t;
+ return `<div class="row ${c?'cur':''}"><button class="row" style="border:0;flex:1;min-width:0" data-a="tplay" data-l="${list}" data-id="${ALLT.indexOf(t)}">${num?`<span class="n">${num}</span>`:cover(a,'sm')}<div class="m"><div class="t">${esc(t.n)}</div><div class="s">${esc(a.a)} · ${a.f} ${a.sr}kHz</div></div><span class="dur">${mm(t.d)}</span></button><button class="ib" data-a="tinfo" data-id="${ALLT.indexOf(t)}" aria-label="곡 정보">${I.more}</button></div>`;
+}
+function filt(arr,fn){const q=S.term.trim().toLowerCase();return q?arr.filter(x=>fn(x).toLowerCase().includes(q)):arr}
+function view(){
+ const r=S.route[S.route.length-1];
+ if(r&&r.type==='album'){
+  const a=A[r.id],tot=a.tr.reduce((s,t)=>s+t.d,0);
+  return `<div class="hd">${cover(a)}<div><h2>${esc(a.t)}</h2><p>${esc(a.a)}<br>${a.y} · ${a.g} · ${a.tr.length}곡 ${mm(tot)}</p><span class="tag">${a.f}</span><span class="tag">${a.sr}kHz / ${a.b}bit</span></div></div>
+  <div class="act"><button class="btn p" data-a="aplay" data-i="${a.id}">재생</button><button class="btn" data-a="ashuf" data-i="${a.id}">셔플</button><button class="btn" data-a="ainfo" data-i="${a.id}">앨범 정보</button></div>`+a.tr.map((t,j)=>trackRow(t,'a'+a.id,j+1)).join('');
+ }
+ if(r&&r.type==='mix'){
+  const x=S.mixes[r.id];
+  return `<div class="hd"><div class="cv" style="background:linear-gradient(135deg,${A[x.al[0]].c[0]},${A[x.al[x.al.length-1]].c[1]})">${esc(x.name.charAt(0))}</div><div><h2>${esc(x.name)}</h2><p>${esc(x.desc)}<br>앨범 ${x.al.length}장 · ${x.ids.length}곡</p></div></div>
+  <div class="act"><button class="btn p" data-a="mplay" data-i="${x.id}">재생</button><button class="btn" data-a="mshuf" data-i="${x.id}">셔플</button></div>`+x.ids.map(id=>trackRow(ALLT[id],'m'+x.id,0)).join('');
+ }
+ if(r&&r.type==='group'){return A.filter(a=>r.ids.includes(a.id)).map(albumRow).join('')}
+ const tab=S.tab;
+ if(tab==='album')return filt(A,a=>a.t+a.a).map(albumRow).join('')||'<div class="empty">검색 결과가 없습니다.</div>';
+ if(tab==='song')return filt(ALLT,t=>t.n+A[t.a].a+A[t.a].t).map(t=>trackRow(t,'all',0)).join('')||'<div class="empty">검색 결과가 없습니다.</div>';
+ if(tab==='artist'||tab==='genre'){
+  const g={};A.forEach(a=>(tab==='artist'?a.a.split(', '):[a.g]).forEach(n=>(g[n]=g[n]||[]).push(a)));
+  return filt(Object.keys(g).sort(),n=>n).map(n=>`<button class="row" data-a="group" data-n="${esc(n)}">${cover(g[n][0])}<div class="m"><div class="t">${esc(n)}</div><div class="s">앨범 ${g[n].length}장 · ${g[n].reduce((s,a)=>s+a.tr.length,0)}곡</div></div></button>`).join('');
+ }
+ const head=`<div class="act"><button class="btn p" data-a="analyze">앨범 분석해서 믹스 만들기</button></div>`;
+ if(!S.mixes)return head+'<div class="empty">라이브러리의 장르, 발매 연도, 분위기 태그, 파일 품질을 분석해서 믹스를 자동으로 만듭니다.</div>';
+ return head+S.mixes.map(x=>`<button class="row" data-a="mix" data-i="${x.id}"><div class="cv" style="background:linear-gradient(135deg,${A[x.al[0]].c[0]},${A[x.al[x.al.length-1]].c[1]})">${esc(x.name.charAt(0))}</div><div class="m"><div class="t">${esc(x.name)}</div><div class="s">${x.ids.length}곡 · ${esc(x.desc)}</div></div></button>`).join('');
+}
+function render(){
+ header();
+ $('#tabs').innerHTML=TABS.map(([k,l])=>`<button class="${S.tab===k?'on':''}" data-a="tab" data-k="${k}">${l}</button>`).join('');
+ const sc=$('#body').scrollTop;$('#body').innerHTML=view();$('#body').scrollTop=sc;
+ mini();
+}
+function mini(){
+ const t=cur(),m=$('#mini');
+ if(!t){m.style.display='none';return}
+ m.style.display='block';const a=A[t.a];
+ m.innerHTML=`<div class="prog"><i id="mp"></i></div><div class="row"><button class="row" style="border:0;flex:1;min-width:0" data-a="open">${cover(a)}<div class="m"><div class="t">${esc(t.n)}</div><div class="s">${esc(a.a)}</div></div></button><button class="cb" data-a="toggle" aria-label="재생 또는 일시정지">${S.play?I.pause:I.play}</button><button class="ib" data-a="next" aria-label="다음 곡">${I.next}</button></div>`;
+ tick();
+}
+function full(){
+ const t=cur();if(!t)return;const a=A[t.a];
+ $('#full').innerHTML=`<header style="padding:0 0 0 0"><button class="ib" data-a="close" aria-label="닫기">${I.down}</button><h1 style="text-align:center;font-size:15px;color:var(--mute)">${esc(a.t)}</h1><button class="ib" data-a="tinfo" data-id="${S.q[S.qi]}" aria-label="곡 정보">${I.info}</button></header>
+ <div class="art">${cover(a,'lg')}</div><h2>${esc(t.n)}</h2><div class="ar">${esc(a.a)}</div>
+ <div class="bd"><span class="tag">${a.f}</span><span class="tag">${a.sr}kHz / ${a.b}bit</span><span class="tag">${kbps(a)}kbps</span></div>
+ <input type="range" id="sk" min="0" max="${t.d}" step="1" value="${Math.floor(S.pos)}" aria-label="재생 위치"><div class="tm"><span id="ta">0:00</span><span>${mm(t.d)}</span></div>
+ <div class="ctl"><button class="ib ${S.shuf?'on':''}" data-a="shuf" aria-label="셔플">${I.shuf}</button><button class="ib" data-a="prev" aria-label="이전 곡">${I.prev}</button><button class="ib pl" data-a="toggle" aria-label="재생 또는 일시정지">${S.play?I.pause:I.play}</button><button class="ib" data-a="next" aria-label="다음 곡">${I.next}</button><button class="ib ${S.rep?'on':''}" data-a="rep" aria-label="반복">${I.rep}</button></div>
+ <div class="tm" style="justify-content:center;margin-top:6px">${S.rep===2?'한 곡 반복':S.rep===1?'전체 반복':''}</div>`;
+ tick();
+}
+function tick(){
+ const t=cur();if(!t)return;
+ const mp=$('#mp');if(mp)mp.style.width=(S.pos/t.d*100)+'%';
+ const ta=$('#ta');if(ta)ta.textContent=mm(S.pos);
+ const sk=$('#sk');if(sk&&document.activeElement!==sk)sk.value=Math.floor(S.pos);
+}
+
+/* ---------- 재생 ---------- */
+let timer=null;
+function setQ(ids,start,shuffle){
+ let q=ids.slice();
+ if(shuffle){q.sort(()=>Math.random()-.5);S.shuf=true;start=0}
+ S.q=q;S.qi=start;S.pos=0;S.play=true;run();render();
+}
+function run(){clearInterval(timer);if(S.play)timer=setInterval(()=>{const t=cur();if(!t)return;S.pos+=.25;if(S.pos>=t.d)go(1,true);else tick()},250)}
+function go(d,auto){
+ if(auto&&S.rep===2){S.pos=0;return}
+ let n=S.qi+d;
+ if(n>=S.q.length){if(S.rep||!auto){n=0}else{S.play=false;S.pos=0;run();render();full2();return}}
+ if(n<0)n=0;
+ S.qi=n;S.pos=0;render();full2();
+}
+function full2(){if($('#full').classList.contains('on'))full()}
+function toggle(){S.play=!S.play;run();render();full2()}
+
+/* ---------- 정보 시트 ---------- */
+function sheet(h){$('#sheet').innerHTML=h;$('#ov').classList.add('on')}
+function kv(p){return p.map(([k,v])=>`<div class="kv"><span>${k}</span><span>${esc(v)}</span></div>`).join('')}
+function trackInfo(id){
+ const t=ALLT[id],a=A[t.a],kb=kbps(a),mb=(kb*t.d/8/1024).toFixed(1);
+ sheet(`<h3>${esc(t.n)}</h3><div class="sub">곡 정보</div>`+kv([['아티스트',a.a.split(', ')[0]],['앨범 아티스트',a.a],['앨범',a.t],['트랙',t.j+1+' / '+a.tr.length],['발매 연도',a.y],['장르',a.g],['파일 형식',a.f],['샘플레이트',a.sr+' kHz'],['비트 심도',a.b+' bit'],['비트레이트',(a.k?'':'약 ')+kb+' kbps'+(a.k?'':' (가변)')],['채널','스테레오'],['음질',quality(a)],['길이',mm(t.d)],['파일 크기','약 '+mb+' MB'],['BPM','약 '+t.bpm]]));
+}
+function albumInfo(i){
+ const a=A[i],tot=a.tr.reduce((s,t)=>s+t.d,0);
+ sheet(`<h3>${esc(a.t)}</h3><div class="sub">앨범 정보</div>`+kv([['앨범 아티스트',a.a],['발매 연도',a.y],['장르',a.g],['분위기 태그',a.tg.join(', ')],['파일 형식',a.f],['샘플레이트',a.sr+' kHz'],['비트 심도',a.b+' bit'],['비트레이트',(a.k?'':'약 ')+kbps(a)+' kbps'],['음질',quality(a)],['곡 수',a.tr.length+'곡'],['총 길이',mm(tot)]]));
+}
+function albumMenu(i){
+ const a=A[i];
+ sheet(`<h3>${esc(a.t)}</h3><div class="sub">${esc(a.a)}</div><button class="mi" data-a="aplay" data-i="${i}">재생</button><button class="mi" data-a="anext" data-i="${i}">다음에 재생</button><button class="mi" data-a="aqueue" data-i="${i}">재생 대기열에 추가</button><button class="mi" data-a="ainfo" data-i="${i}">앨범 정보</button>`);
+}
+
+/* ---------- 이벤트 ---------- */
+document.addEventListener('click',e=>{
+ if(e.target.id==='ov'){$('#ov').classList.remove('on');return}
+ const b=e.target.closest('[data-a]');if(!b)return;
+ const d=b.dataset,i=+d.i,act=d.a,close=()=>$('#ov').classList.remove('on');
+ const aids=x=>A[x].tr.map(t=>ALLT.indexOf(t));
+ switch(act){
+  case 'tab':S.tab=d.k;S.route=[];S.term='';$('#q').value='';render();$('#body').scrollTop=0;break;
+  case 'back':S.route.pop();render();break;
+  case 'search':S.search=!S.search;if(!S.search){S.term='';$('#q').value=''}render();if(S.search)$('#q').focus();break;
+  case 'album':S.route.push({type:'album',id:i,title:A[i].t});render();$('#body').scrollTop=0;break;
+  case 'mix':S.route.push({type:'mix',id:i,title:S.mixes[i].name});render();$('#body').scrollTop=0;break;
+  case 'group':{const n=d.n,ids=A.filter(a=>S.tab==='artist'?a.a.split(', ').includes(n):a.g===n).map(a=>a.id);S.route.push({type:'group',ids,title:n});render();$('#body').scrollTop=0;break}
+  case 'analyze':analyze();break;
+  case 'aplay':close();setQ(aids(i),0);break;
+  case 'ashuf':setQ(aids(i),0,true);break;
+  case 'anext':close();S.q.splice(S.qi+1,0,...aids(i));if(S.qi<0)setQ(aids(i),0);break;
+  case 'aqueue':close();S.q.push(...aids(i));if(S.qi<0)setQ(aids(i),0);break;
+  case 'ainfo':close();albumInfo(i);break;
+  case 'amenu':albumMenu(i);break;
+  case 'mplay':setQ(S.mixes[i].ids,0);break;
+  case 'mshuf':setQ(S.mixes[i].ids,0,true);break;
+  case 'tinfo':trackInfo(+d.id);break;
+  case 'tplay':{
+   const id=+d.id,l=d.l;let ids;
+   if(l==='all')ids=ALLT.map((_,k)=>k);else if(l[0]==='a')ids=aids(+l.slice(1));else ids=S.mixes[+l.slice(1)].ids;
+   S.shuf=false;setQ(ids,ids.indexOf(id));break}
+  case 'open':full();$('#full').classList.add('on');break;
+  case 'close':$('#full').classList.remove('on');break;
+  case 'toggle':toggle();break;
+  case 'next':go(1);break;
+  case 'prev':if(S.pos>3)S.pos=0;else go(-1);full2();break;
+  case 'shuf':S.shuf=!S.shuf;if(S.shuf){const c=S.q[S.qi],rest=S.q.filter((_,k)=>k!==S.qi).sort(()=>Math.random()-.5);S.q=[c,...rest];S.qi=0}full();break;
+  case 'rep':S.rep=(S.rep+1)%3;full();break;
+ }
+});
+document.addEventListener('input',e=>{
+ if(e.target.id==='q'){S.term=e.target.value;const sc=$('#body');sc.innerHTML=view()}
+ if(e.target.id==='sk'){S.pos=+e.target.value;tick()}
+});
+render();
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
